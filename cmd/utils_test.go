@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"bytes"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -1554,6 +1556,53 @@ func TestConfigureUnwrapScalar(t *testing.T) {
 
 			if unwrapScalar != tt.expectUnwrap {
 				t.Errorf("configureUnwrapScalar() unwrapScalar = %v, want %v", unwrapScalar, tt.expectUnwrap)
+			}
+		})
+	}
+}
+
+func TestConfigureInputFormatAutoOutputWarning(t *testing.T) {
+	tests := []struct {
+		name          string
+		inputFilename string
+		expectWarning bool
+	}{
+		{"yaml file does not warn", "file.yaml", false},
+		{"yml file does not warn", "file.yml", false},
+		{"unknown extension does not warn", "file.unknown", false},
+		{"stdin does not warn", "-", false},
+		{"json file warns", "file.json", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			originalInputFormat := inputFormat
+			originalOutputFormat := outputFormat
+			defer func() {
+				inputFormat = originalInputFormat
+				outputFormat = originalOutputFormat
+				// restore the default stderr logger (level is Warn)
+				yqlib.GetLogger().SetSlogger(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
+			}()
+
+			var buf bytes.Buffer
+			yqlib.GetLogger().SetSlogger(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+
+			// explicit -p with automatic output (no -o)
+			inputFormat = "json"
+			outputFormat = "auto"
+
+			if err := configureInputFormat(tt.inputFilename); err != nil {
+				t.Fatalf("configureInputFormat() unexpected error: %v", err)
+			}
+
+			if outputFormat != "yaml" {
+				t.Errorf("configureInputFormat() outputFormat = %v, want yaml", outputFormat)
+			}
+
+			hasWarning := strings.Contains(buf.String(), "yq default output is now 'auto'")
+			if hasWarning != tt.expectWarning {
+				t.Errorf("configureInputFormat() warning = %v, want %v; log output: %q", hasWarning, tt.expectWarning, buf.String())
 			}
 		})
 	}

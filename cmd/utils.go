@@ -137,7 +137,8 @@ func configureInputFormat(inputFilename string) error {
 		// would produce *yaml* output.
 		//
 		outputFormat = yqlib.FormatStringFromFilename(inputFilename)
-		if inputFilename != "-" {
+		// only warn when automatic output would not have been yaml anyway
+		if autoFormat, err := yqlib.FormatFromString(outputFormat); inputFilename != "-" && err == nil && autoFormat != yqlib.YamlFormat {
 			yqlib.GetLogger().Warningf("yq default output is now 'auto' (based on the filename extension). Normally yq would output '%v', but for backwards compatibility 'yaml' has been set. Please use -oy to specify yaml, or drop the -p flag.", outputFormat)
 		}
 		outputFormat = "yaml"
