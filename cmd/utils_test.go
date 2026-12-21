@@ -1270,6 +1270,34 @@ func TestValidateCommandFlags(t *testing.T) {
 			indent:       0,
 			expectError:  false,
 		},
+		{
+			name:          "unknown front matter option",
+			args:          []string{"file.md"},
+			writeInplace:  true,
+			frontMatter:   "proces",
+			splitFileExp:  "",
+			nullInput:     false,
+			expectError:   true,
+			errorContains: "unknown front matter option 'proces'",
+		},
+		{
+			name:         "front matter extract is valid",
+			args:         []string{"file.md"},
+			writeInplace: true,
+			frontMatter:  "extract",
+			splitFileExp: "",
+			nullInput:    false,
+			expectError:  false,
+		},
+		{
+			name:         "front matter process is valid",
+			args:         []string{"file.md"},
+			writeInplace: true,
+			frontMatter:  "process",
+			splitFileExp: "",
+			nullInput:    false,
+			expectError:  false,
+		},
 	}
 
 	for _, tt := range tests {

@@ -81,6 +81,10 @@ func validateCommandFlags(args []string) error {
 		return fmt.Errorf("front matter flag only applicable when giving an expression and at least one file")
 	}
 
+	if frontMatter != "" && frontMatter != "extract" && frontMatter != "process" {
+		return fmt.Errorf("unknown front matter option '%v', must be one of [extract|process]", frontMatter)
+	}
+
 	if writeInplace && splitFileExp != "" {
 		return fmt.Errorf("write in place cannot be used with split file")
 	}
