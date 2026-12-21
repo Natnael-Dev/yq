@@ -3,6 +3,8 @@ package yqlib
 import (
 	"fmt"
 	"regexp"
+	"strconv"
+	"strings"
 )
 
 type expressionTokeniser interface {
@@ -82,7 +84,81 @@ func hasOptionParameter(value string, option string) bool {
 	return len(optionParser.FindStringSubmatch(parameterString)) > 0
 }
 
+// endsOperand reports whether the token can be the last token of an operand,
+// so a following '-' is binary subtraction rather than a sign.
+func endsOperand(t *token) bool {
+	switch t.TokenType {
+	case closeBracket, closeCollect, closeCollectObject:
+		return true
+	case operationToken:
+		if t.Operation == nil {
+			return false
+		}
+		switch t.Operation.OperationType {
+		case valueOpType, stringInterpolationOpType, traversePathOpType,
+			selfReferenceOpType, lengthOpType, getVariableOpType:
+			return true
+		}
+	}
+	return false
+}
+
+// splitNegativeNumber turns a negative number literal (e.g. "-1") into a
+// subtract operator followed by the positive number (e.g. "-" and "1").
+// It returns false if the token is not a negative number literal.
+func splitNegativeNumber(t *token) (subtract *token, number *token, ok bool) {
+	if t.TokenType != operationToken || t.Operation == nil || t.Operation.OperationType != valueOpType {
+		return nil, nil, false
+	}
+	text := t.Operation.StringValue
+	if !strings.HasPrefix(text, "-") {
+		return nil, nil, false
+	}
+	unsigned := text[1:]
+
+	var value interface{}
+	var err error
+	switch t.Operation.Value.(type) {
+	case int64:
+		value, err = strconv.ParseInt(unsigned, 10, 64)
+	case float64:
+		value, err = strconv.ParseFloat(unsigned, 64)
+	default:
+		return nil, nil, false
+	}
+	if err != nil {
+		return nil, nil, false
+	}
+
+	subtract = &token{TokenType: operationToken, Operation: &Operation{
+		OperationType: subtractOpType,
+		Value:         subtractOpType.Type,
+		StringValue:   "-",
+	}}
+	number = &token{TokenType: operationToken, Operation: createValueOperation(value, unsigned)}
+	return subtract, number, true
+}
+
+// splitNegativeNumbersAfterOperands makes `2-1`, `(1)-1` and `.[length-1]` parse
+// as subtraction: the lexer reads `-1` as one number, which is only a sign when
+// no operand comes before it.
+func splitNegativeNumbersAfterOperands(tokens []*token) []*token {
+	result := make([]*token, 0, len(tokens))
+	for index, currentToken := range tokens {
+		if index > 0 && endsOperand(tokens[index-1]) {
+			if subtract, number, ok := splitNegativeNumber(currentToken); ok {
+				result = append(result, subtract, number)
+				continue
+			}
+		}
+		result = append(result, currentToken)
+	}
+	return result
+}
+
 func postProcessTokens(tokens []*token) []*token {
+	tokens = splitNegativeNumbersAfterOperands(tokens)
+
 	var postProcessedTokens = make([]*token, 0)
 
 	skipNextToken := false

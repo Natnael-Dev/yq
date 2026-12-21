@@ -6,6 +6,75 @@ import (
 
 var subtractOperatorScenarios = []expressionScenario{
 	{
+		skipDoc:     true,
+		description: "subtract with no spaces after a number",
+		expression:  `2-1`,
+		expected: []string{
+			"D0, P[], (!!int)::1\n",
+		},
+	},
+	{
+		skipDoc:     true,
+		description: "subtract with no spaces after a parenthesised number",
+		expression:  `(1)-1`,
+		expected: []string{
+			"D0, P[], (!!int)::0\n",
+		},
+	},
+	{
+		skipDoc:     true,
+		description: "subtract one from length inside an index",
+		document:    `[a, b, c]`,
+		expression:  `.[length-1]`,
+		expected: []string{
+			"D0, P[2], (!!str)::c\n",
+		},
+	},
+	{
+		skipDoc:     true,
+		description: "subtract with a space before the minus and no space after it",
+		expression:  `2 -1`,
+		expected: []string{
+			"D0, P[], (!!int)::1\n",
+		},
+	},
+	{
+		skipDoc:     true,
+		description: "a hyphen inside a key name is still part of the key",
+		document:    `{a-1: cat}`,
+		expression:  `.a-1`,
+		expected: []string{
+			"D0, P[a-1], (!!str)::cat\n",
+		},
+	},
+	{
+		skipDoc:     true,
+		description: "a negative number in a collect is unchanged",
+		expression:  `[-1]`,
+		expected: []string{
+			"D0, P[], (!!seq)::- -1\n",
+		},
+	},
+	{
+		skipDoc:     true,
+		description: "a negative index is unchanged",
+		document:    `[a, b, c]`,
+		expression:  `.[-1]`,
+		expected: []string{
+			"D0, P[2], (!!str)::c\n",
+		},
+	},
+	{
+		skipDoc:     true,
+		description: "a negative number in a comparison is unchanged",
+		document:    `[-2, 3, -1, 0]`,
+		expression:  `.[] | select(. > -1)`,
+		expected: []string{
+			"D0, P[1], (!!int)::3\n",
+			"D0, P[3], (!!int)::0\n",
+		},
+	},
+	{
 		skipDoc:    true,
 		document:   `{}`,
 		expression: "(.a - .b) as $x | .",
