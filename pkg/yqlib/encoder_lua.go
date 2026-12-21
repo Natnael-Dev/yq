@@ -362,7 +362,7 @@ func (le *luaEncoder) Encode(writer io.Writer, node *CandidateNode) error {
 
 	if le.globals {
 		if node.Kind != MappingNode {
-			return fmt.Errorf("--lua-global requires a top level MappingNode")
+			return fmt.Errorf("--lua-globals requires a top level MappingNode")
 		}
 		return le.encodeMap(writer, node, true)
 	}

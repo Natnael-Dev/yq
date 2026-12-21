@@ -497,6 +497,17 @@ func TestLuaCommentsCannotEscape(t *testing.T) {
 	}
 }
 
+func TestLuaGlobalsRequiresMapping(t *testing.T) {
+	node := &CandidateNode{Kind: SequenceNode, Content: []*CandidateNode{{Kind: ScalarNode, Tag: "!!str", Value: "value"}}}
+	prefs := NewDefaultLuaPreferences()
+	prefs.Globals = true
+	var output strings.Builder
+	err := NewLuaEncoder(prefs).Encode(&output, node)
+	if err == nil || !strings.Contains(err.Error(), "--lua-globals") {
+		t.Fatalf("expected an error naming --lua-globals, got %v", err)
+	}
+}
+
 func TestLuaDecoderCircularReference(t *testing.T) {
 	for _, input := range []string{
 		"local a = {}; a[1] = a; return a",
