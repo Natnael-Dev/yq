@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"io"
+	"os"
 	"strings"
 	"testing"
 )
@@ -263,5 +265,62 @@ func TestNew_FlagCompletions(t *testing.T) {
 		if flag == nil {
 			t.Errorf("Expected flag %q to exist", flagName)
 		}
+	}
+}
+
+func TestMutuallyExclusiveFlagPairs(t *testing.T) {
+	tests := []struct {
+		name          string
+		flags         []string
+		errorContains []string
+	}{
+		{
+			name:          "expression and from-file",
+			flags:         []string{"--expression", ".a", "--from-file", "expr.yq"},
+			errorContains: []string{"expression", "from-file"},
+		},
+		{
+			name:          "split-exp and split-exp-file",
+			flags:         []string{"--split-exp", `"out.yml"`, "--split-exp-file", "split.yq"},
+			errorContains: []string{"split-exp", "split-exp-file"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			t.Cleanup(func() {
+				forceExpression = ""
+				expressionFile = ""
+				splitFileExp = ""
+				splitFileExpFile = ""
+			})
+			if err := os.WriteFile("input.yml", []byte("a: 1\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile("expr.yq", []byte(".a\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile("split.yq", []byte(`"out.yml"`), 0600); err != nil {
+				t.Fatal(err)
+			}
+
+			rootCmd := New()
+			rootCmd.SilenceErrors = true
+			rootCmd.SilenceUsage = true
+			rootCmd.SetOut(io.Discard)
+			rootCmd.SetErr(io.Discard)
+			rootCmd.SetArgs(append(append([]string{"eval"}, tt.flags...), "input.yml"))
+
+			err := rootCmd.Execute()
+			if err == nil {
+				t.Fatalf("expected an error when setting both flags %v, got none", tt.flags)
+			}
+			for _, want := range tt.errorContains {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("error %q does not mention %q", err.Error(), want)
+				}
+			}
+		})
 	}
 }
