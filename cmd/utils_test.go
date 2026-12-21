@@ -276,6 +276,24 @@ func TestConfigureDecoder(t *testing.T) {
 	}
 }
 
+func TestConfigureDecoderInvalidFormatListsInputFormats(t *testing.T) {
+	originalInputFormat := inputFormat
+	defer func() { inputFormat = originalInputFormat }()
+
+	inputFormat = "notaformat"
+
+	decoder, err := configureDecoder(false)
+	if err == nil {
+		t.Fatalf("configureDecoder() expected error for invalid input format, got decoder %v", decoder)
+	}
+	if strings.Contains(err.Error(), "shell") {
+		t.Errorf("configureDecoder() error lists output-only format 'shell': %v", err)
+	}
+	if !strings.Contains(err.Error(), "yaml") {
+		t.Errorf("configureDecoder() error should list input formats including 'yaml': %v", err)
+	}
+}
+
 func TestConfigurePrinterWriter(t *testing.T) {
 	yqlib.InitExpressionParser()
 

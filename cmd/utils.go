@@ -168,7 +168,7 @@ func configureUnwrapScalar() {
 func configureDecoder(evaluateTogether bool) (yqlib.Decoder, error) {
 	format, err := yqlib.FormatFromString(inputFormat)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("unknown input format '%v' please use [%v]", inputFormat, yqlib.GetAvailableInputFormatString())
 	}
 	yqlib.ConfiguredYamlPreferences.EvaluateTogether = evaluateTogether
 
